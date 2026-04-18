@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AI-powered chest X-ray diagnosis with Grad-CAM++ heatmap explainability">
+    <title>X-Ray AI Diagnosis | Grad-CAM++ Explainability</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div id="app">
+
+    <!-- ══════════════════ HEADER ══════════════════ -->
+    <header class="header">
+        <div class="header-inner">
+            <div class="header-title">
+                <span class="header-icon">🔬</span>
+                <div>
+                    <h1>X-Ray AI Diagnosis</h1>
+                    <p class="header-sub">Grad-CAM++ Explainability Platform</p>
+                </div>
+            </div>
+            <div class="header-badge" id="apiStatus">⏳ Connecting…</div>
+        </div>
+    </header>
+
+    <!-- ══════════════════ MAIN ══════════════════ -->
+    <main class="main-grid">
+
+        <!-- ── LEFT COLUMN: Upload + Image Comparison ── -->
+        <section class="col-left">
+
+            <!-- Upload card -->
+            <div class="card">
+                <h2 class="card-title">📁 Upload X-Ray</h2>
+                <div class="upload-zone" id="uploadZone">
+                    <input type="file" id="fileInput" accept="image/*" hidden>
+                    <div class="upload-hint" id="uploadHint">
+                        <span class="upload-icon">🫁</span>
+                        <p>Click or drag-and-drop your chest X-ray here</p>
+                        <p class="upload-sub">PNG, JPG, JPEG, GIF — max 50 MB</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Image comparison — shown after analysis -->
+            <div class="card compare-card" id="compareCard" style="display:none;">
+                <h2 class="card-title">🖼 Image Comparison</h2>
+                <div class="compare-grid">
+                    <div class="compare-panel">
+                        <div class="compare-label">Original X-Ray</div>
+                        <img id="imgOriginal" class="compare-img" alt="Original X-Ray">
+                    </div>
+                    <div class="compare-panel">
+                        <div class="compare-label gcam-label">Grad-CAM++ Heatmap</div>
+                        <img id="imgGradcam" class="compare-img" alt="Grad-CAM++ Heatmap">
+                        <div class="colorbar">
+                            <span>Low</span>
+                            <div class="colorbar-bar"></div>
+                            <span>High</span>
+                        </div>
+                    </div>
+                </div>
+                <p class="compare-note">
+                    🔴 Red regions = highest model attention &nbsp;|&nbsp;
+                    🔵 Blue = low attention &nbsp;|&nbsp;
+                    Computed via SmoothGrad-CAM++ from model gradients
+                </p>
+            </div>
+
+        </section>
+
+        <!-- ── RIGHT COLUMN: Patient Info + Results ── -->
+        <section class="col-right">
+
+            <!-- Patient info card -->
+            <div class="card">
+                <h2 class="card-title">👤 Patient Information</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="patientId">Patient ID</label>
+                        <input type="text" id="patientId" placeholder="PAT-001">
+                    </div>
+                    <div class="form-group">
+                        <label for="age">Age</label>
+                        <input type="number" id="age" placeholder="45" min="0" max="120">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="gender">Gender</label>
+                    <select id="gender">
+                        <option value="">Select…</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Analyse button -->
+            <div class="btn-row">
+                <button id="analyzeBtn" class="btn-primary" onclick="analyzeImage()">
+                    🧠 Analyse &amp; Generate Grad-CAM
+                </button>
+                <button id="downloadPdfBtn" class="btn-secondary" disabled onclick="downloadPdf()">
+                    📄 PDF Report
+                </button>
+            </div>
+
+            <!-- Loading state -->
+            <div id="loadingCard" class="card loading-card" style="display:none;">
+                <div class="loader-ring"></div>
+                <p id="loadingMsg" class="loading-msg">Generating Grad-CAM++ heatmap…</p>
+                <p class="loading-sub">SmoothGrad-CAM++ with 15 stochastic samples</p>
+            </div>
+
+            <!-- Error -->
+            <div id="errorBox" class="error-box" style="display:none;"></div>
+
+            <!-- Results -->
+            <div id="resultsCard" class="card results-card" style="display:none;">
+                <h2 class="card-title">📋 Diagnosis Results</h2>
+
+                <div class="result-header" id="resultHeader"></div>
+
+                <div class="conf-bar-wrap">
+                    <div class="conf-bar-track">
+                        <div class="conf-bar-fill" id="confBar"></div>
+                    </div>
+                    <span class="conf-label" id="confLabel"></span>
+                </div>
+
+                <div class="divider"></div>
+
+                <h3 class="section-label">All Predictions</h3>
+                <div id="allPreds" class="all-preds"></div>
+
+                <div class="divider"></div>
+
+                <h3 class="section-label">Heatmap Quality Metrics</h3>
+                <div id="metricsGrid" class="metrics-grid"></div>
+
+                <div class="disclaimer">
+                    ⚕ For research / preliminary screening only.
+                    Always consult a qualified radiologist for final diagnosis.
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+</div><!-- #app -->
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
